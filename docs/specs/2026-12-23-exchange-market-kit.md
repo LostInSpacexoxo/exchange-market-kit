@@ -18,3 +18,7 @@ Use each venue's Siebly SDK for public requests and socket lifecycle. Keep wire 
 ## Test plan
 
 Exercise the public API, raw venue payloads, socket lifecycle, CLI termination and invalid inputs with offline fixtures. Run typecheck, build, offline tests, package installation checks and git diff --check. Provide a separate opt-in public REST smoke suite for reviewers.
+
+## Implementation decisions
+
+Page bounded REST windows in groups of up to 100 intervals and deduplicate by opening time. Use Coinbase Global for migrated linear instruments and aggregate two-hour REST bars for four-hour requests. Each stream subscription owns its SDK connection. Use public trades for bars on feeds without suitable native intervals or reliable volume. These bars restart after reconnect and the README describes their coverage.
