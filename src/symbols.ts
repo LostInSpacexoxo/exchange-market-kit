@@ -29,6 +29,7 @@ export function parseCanonicalSymbol(input: SymbolInput, market: Market = 'spot'
       input = { base: pair[1], quote: pair[2], market: pair[3] ? 'perp' : market };
     else throw new Error('Invalid canonical symbol or settlement currency');
   }
+  if (!input || typeof input !== 'object') throw new Error('Invalid canonical symbol');
   checkMarket(input.market);
   const base = asset(input.base),
     quote = asset(input.quote);
@@ -121,8 +122,7 @@ export function fromExchangeSymbol(
     case 'coinbase':
       if (raw.endsWith('_USDC-PERPETUAL')) {
         inferred = 'perp';
-        parts = [raw.split('_')[0], 'USDC'];
-        if (raw !== parts[0] + '_USDC-PERPETUAL') throw new Error('Invalid product');
+        parts = [raw.slice(0, -'_USDC-PERPETUAL'.length), 'USDC'];
       } else if (raw.endsWith('-PERP-INTX')) {
         inferred = 'perp';
         parts = [raw.slice(0, -10), 'USD'];

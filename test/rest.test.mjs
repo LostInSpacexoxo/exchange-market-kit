@@ -348,3 +348,34 @@ test('Hyperliquid preserves the venue spelling of case-sensitive coins', async (
   });
   assert.equal((await api.fetchTicker('hyperliquid', 'KPEPE/USDC:USDC')).exchangeSymbol, 'kPEPE');
 });
+test('OKX uses its recent candle endpoint for the current trading bar', async () => {
+  const api = createMarketData({
+    okx: {
+      getCandles: async (p) => {
+        assert.equal(p.bar, '1m');
+        assert.equal(p.instId, 'BTC-USDT-SWAP');
+        const start = Math.floor((Number(p.after) - 1) / 60000) * 60000;
+        return [[start, 10, 12, 9, 11, 200, 2, 22, '0']];
+      },
+    },
+  });
+  const bars = await api.fetchCandles('okx', 'BTC/USDT:USDT', { interval: '1m', limit: 1 });
+  assert.equal(bars.length, 1);
+  assert.equal(bars[0].volume, 2);
+});
+test('Coinbase Global SDK serializes a keyless migrated instrument request', async () => {
+  const { CBAdvancedTradeGlobalClient } = await import('coinbase-api');
+  const coinbasePerp = new CBAdvancedTradeGlobalClient({
+    customFetchFn: async (url, request) => {
+      assert.equal(new URL(url).pathname, '/api/v2');
+      assert.equal(request.method, 'POST');
+      assert.equal(new Headers(request.headers).has('authorization'), false);
+      const rpc = JSON.parse(request.body);
+      assert.equal(rpc.method, 'public/ticker');
+      assert.deepEqual(rpc.params, { instrument_name: 'BTC_USDC-PERPETUAL' });
+      return Response.json({ jsonrpc: '2.0', id: rpc.id, result: globalTicker });
+    },
+  });
+  const api = createMarketData({ coinbasePerp });
+  assert.equal((await api.fetchMarkIndexPrice('coinbase', 'BTC-PERP')).markPrice, 12);
+});

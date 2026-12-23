@@ -1,4 +1,5 @@
 import { candle, ticker, first, num, interest, mark } from '../normalize.js';
+import { minutes } from '../types.js';
 import type { Venue } from '../venue.js';
 const bars = {
   '1m': '1m',
@@ -10,13 +11,16 @@ const bars = {
 } as const;
 export const okx: Venue = {
   async candles(i, w, client) {
-    const rows = await client('okx').getHistoricCandles({
+    const api = client('okx');
+    const params = {
       instId: i.exchangeSymbol,
       bar: bars[w.interval],
       before: String(w.start - 1),
       after: String(w.end + 1),
       limit: String(w.limit),
-    });
+    };
+    const recent = w.start >= Date.now() - 1440 * minutes[w.interval] * 60000;
+    const rows = recent ? await api.getCandles(params) : await api.getHistoricCandles(params);
     return rows.map((v) =>
       candle(w.interval, v[0], v[1], v[2], v[3], v[4], i.market === 'spot' ? v[5] : v[6], v[7]),
     );
