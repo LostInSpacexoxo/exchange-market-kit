@@ -13,7 +13,7 @@ import type { ClientPool } from '../clients.js';
 import { num, first } from '../normalize.js';
 import { contractParams } from '../venues/gate.js';
 import { periods } from '../venues/htx.js';
-import { spotContext } from '../venues/hyperliquid.js';
+import { perpContext, spotContext } from '../venues/hyperliquid.js';
 import { productType } from '../venues/bitget.js';
 
 export type Channel = 'ticker' | 'trades' | 'candles';
@@ -29,8 +29,19 @@ const constructors = {gate:Gate,kucoin:Kucoin,coinbase:Coinbase,hyperliquid:Hype
 const silent = {trace(){},info(){},warn(){},error(){},debug(){},silly(){}};
 export function sdkSocket(exchange: Exchange): SocketAdapter {
   // The key and topic shapes are selected together in subscription() below.
-  if (exchange === 'bybit') return new Bybit({market:'v5'},silent) as SocketAdapter;
-  return new constructors[exchange]({},silent) as SocketAdapter;
+  const socket = (exchange === 'bybit' ? new Bybit({market:'v5'},silent) : new constructors[exchange]({},silent)) as SocketAdapter;
+  if (exchange !== 'kucoin') return socket;
+  // Classic KuCoin discovers its socket URL asynchronously. Closing while that
+  // request is in flight can precede the SDK creating the socket or retry timer.
+  const shutdown = () => queueMicrotask(() => socket.closeAll(true));
+  return {
+    on:socket.on.bind(socket),off:socket.off.bind(socket),
+    subscribe:socket.subscribe.bind(socket),unsubscribe:socket.unsubscribe.bind(socket),
+    closeAll() {
+      for (const event of ['open','reconnected','reconnect','exception']) socket.on(event,shutdown);
+      socket.closeAll(true);
+    }
+  };
 }
 export interface Subscription extends Instrument {
   channel: Channel; interval: Interval; wire: Channel; topic: WireTopic; key?: string;
@@ -73,7 +84,7 @@ export async function subscription(i: Instrument, channel: Channel, interval: In
       key = perp ? 'derivativesPublicV1' : 'spotPublicV2'; event = 'message'; break;
     }
     case 'hyperliquid':
-      if (!perp) s = (await spotContext(i,client)).coin;
+      s = (perp ? await perpContext(s,client) : await spotContext(i,client)).coin;
       if (wire === 'ticker') wire = 'trades';
       topic = wire === 'candles' ? {type:'candle',coin:s,interval} : {type:'trades',coin:s};
       event = 'message'; break;

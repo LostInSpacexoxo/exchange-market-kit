@@ -28,6 +28,6 @@ export const kucoin: Venue = {
   },
   async mark(i,client) {
     const {data:v} = await client('kucoinPerp').getSymbol({symbol:i.exchangeSymbol});
-    return mark(i,v.markPrice,v.indexPrice,v.fundingFeeRate,v.effectiveFundingRateCycleStartTime && v.currentFundingRateGranularity ? v.effectiveFundingRateCycleStartTime+v.currentFundingRateGranularity : undefined);
+    return mark(i,v.markPrice,v.indexPrice,v.fundingFeeRate,'nextFundingRateDateTime' in v ? v.nextFundingRateDateTime : (v.effectiveFundingRateCycleStartTime && v.currentFundingRateGranularity ? v.effectiveFundingRateCycleStartTime+v.currentFundingRateGranularity : undefined));
   }
 };

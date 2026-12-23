@@ -6,7 +6,7 @@ import { createMarketStream, type MarketStreamOptions, type MarketEvent } from '
 import type { Channel } from './ws/topics.js';
 const help = `exchange-market-kit <command> <exchange> <symbol> [options]
 
-candles  [--market spot|perp] [--interval 1m|5m|15m|1h|4h|1d] [--limit 1..100] [--json]
+candles  [--market spot|perp] [--interval 1m|5m|15m|1h|4h|1d] [--limit <n>] [--json]
 ticker   [--market spot|perp] [--json]
 oi       [--json]
 mark     [--json]

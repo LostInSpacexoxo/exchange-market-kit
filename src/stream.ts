@@ -106,15 +106,18 @@ export function createMarketStream(options:MarketStreamOptions):MarketStream {
             }
           } catch (error) {report(error)}
         });
-        for (const event of ['open','reconnecting','reconnected','close'] as const) listen(event,()=>{
+        const reconnecting = ()=>{
           if (stopped) return;
-          if (event === 'reconnecting') {decode = decoder(s);project = projector(s);events.emit('reconnect',channel);}
-          events.emit('status',event,channel);
-        });
-        listen('reconnect',()=>{
-          if (stopped) return;
-          decode = decoder(s);project = projector(s);events.emit('reconnect',channel);events.emit('status','reconnecting',channel);
-        });
+          decode = decoder(s);
+          project = projector(s);
+          events.emit('reconnect',channel);
+          events.emit('status','reconnecting',channel);
+        };
+        listen('reconnect',reconnecting);
+        listen('reconnecting',reconnecting);
+        for (const event of ['open','reconnected','close'] as const) {
+          listen(event,()=>{if (!stopped) events.emit('status',event,channel)});
+        }
         listen('exception',report);
         await settle(socket.subscribe(s.topic,s.key));
       };
@@ -123,7 +126,7 @@ export function createMarketStream(options:MarketStreamOptions):MarketStream {
         stop(unsubscribe:boolean) {
           stopped = true;
           cancel();
-          detach?.(unsubscribe);
+          try {detach?.(unsubscribe);} finally {events.emit('status','close',channel);}
         }
       };
       active.set(key,entry);
@@ -140,7 +143,11 @@ export function createMarketStream(options:MarketStreamOptions):MarketStream {
     close() {
       if (closed) return;
       closed = true;
-      try {for (const entry of active.values()) entry.stop(false);}
+      try {
+        for (const entry of active.values()) {
+          try {entry.stop(false);} catch (error) {report(error);}
+        }
+      }
       finally {active.clear();events.removeAllListeners();}
     }
   };

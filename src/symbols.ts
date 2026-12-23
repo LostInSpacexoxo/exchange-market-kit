@@ -83,6 +83,9 @@ export function fromExchangeSymbol(exchange: Exchange, rawSymbol: string, market
 export function instrument(exchange: Exchange, input: SymbolInput, market?: Market): Instrument {
   const pair = parseCanonicalSymbol(input, market);
   if (market && pair.market !== market) throw new Error('Conflicting market and symbol');
+  if (pair.market === 'perp' && (exchange === 'okx' || exchange === 'kucoin') && pair.quote === 'USD') {
+    throw new Error(exchange+' USD contracts are inverse. Specify a linear settlement currency.');
+  }
   const symbol = pair.base + '/' + pair.quote + (pair.market === 'perp' ? ':' + pair.quote : '');
   return { exchange, symbol, market: pair.market, exchangeSymbol: toExchangeSymbol(exchange, pair) };
 }

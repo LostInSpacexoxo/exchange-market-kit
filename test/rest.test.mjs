@@ -78,3 +78,24 @@ test('aggregate Coinbase two-hour bars on UTC four-hour boundaries',async()=>{
   const [bar] = await api.fetchCandles('coinbase','BTC/USD',{startTime:start,endTime:start+14399999,interval:'4h',limit:1});
   assert.deepEqual(bar,{openTime:start,closeTime:start+14399999,open:10,high:13,low:9,close:12,volume:4});
 });
+test('page explicit windows across empty intervals and deduplicate boundaries',async()=>{
+  const requests=[];
+  const data = createMarketData({binanceSpot:{getKlines:async p=>{
+    requests.push(p);
+    return [t,t+60000,t+101*60000].filter(time=>time>=p.startTime && time<=p.endTime).map(time=>[time,10,12,9,11,2,time+59999,22]);
+  }}});
+  const bars=await data.fetchCandles('binance','BTC/USDT',{interval:'1m',startTime:t,endTime:t+105*60000,limit:2});
+  assert.deepEqual(bars.map(v=>v.openTime),[t+60000,t+101*60000]);
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].startTime,requests[1].endTime+1);
+});
+test('linear endpoints reject inverse USD contracts before requesting data',async()=>{
+  for (const e of ['okx','kucoin']) await assert.rejects(data.fetchOpenInterest(e,'BTC/USD:USD'),/inverse/);
+});
+test('Hyperliquid preserves the venue spelling of case-sensitive coins',async()=>{
+  const api=createMarketData({hyperliquid:{
+    getPerpAssetContexts:responds([{universe:[{name:'kPEPE'}]},[ctx]]),
+    getRecentTrades:async({coin})=>{assert.equal(coin,'kPEPE');return [{px:11,time:t}]}
+  }});
+  assert.equal((await api.fetchTicker('hyperliquid','KPEPE/USDC:USDC')).exchangeSymbol,'kPEPE');
+});

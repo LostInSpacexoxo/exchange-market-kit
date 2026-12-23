@@ -13,7 +13,7 @@ const clients = {
   kucoinPerp:{getSymbol:async()=>({data:{multiplier:.01}})},
   okx:{getInstruments:async()=>[{ctVal:.01}]},
   htxPerp:{getLinearSwapContractInfo:async()=>({data:[{contract_size:.01}]})},
-  hyperliquid:{getSpotAssetContexts:async()=>[{tokens:[{index:2,name:'PURR'},{index:0,name:'USDC'}],universe:[{name:'@7',tokens:[2,0]}]},[]]}
+  hyperliquid:{getPerpAssetContexts:async()=>[{universe:[{name:'BTC'}]},[{}]],getSpotAssetContexts:async()=>[{tokens:[{index:2,name:'PURR'},{index:0,name:'USDC'}],universe:[{name:'@7',tokens:[2,0]}]},[]]}
 };
 function fixture(exchange,market,channel,s) {
   const perp = market==='perp';
@@ -110,4 +110,22 @@ test('trade-derived candles handle duplicates and out-of-order batches',async()=
   for(const [offset,price,id] of [[5,10,1],[9,12,2],[9,12,2],[2,9,3],[60000,11,4]]) socket.emit('message',{feed:'trade',price,qty:2,time:t+offset,uid:id});
   assert.equal(bars.length,4);assert.deepEqual([bars[2].open,bars[2].high,bars[2].low,bars[2].close,bars[2].volume],[9,12,9,12,6]);
   assert.equal(bars[3].volume,2);stream.close();
+});
+test('public candle subscription topics use SDK-specific syntax and transport keys',async()=>{
+  const examples=[
+    ['gate','spot',{topic:'spot.candlesticks',payload:['4h','BTC_USDT']},'spotV4'],
+    ['kucoin','spot','/market/candles:BTC-USDT_4hour','spotPublicV1'],
+    ['coinbase','perp','trades.BTC_USDC-PERPETUAL.100ms','advTradeGlobalMarketData'],
+    ['kraken','spot',{topic:'ohlc',payload:{symbol:['BTC/USD'],interval:240}},'spotPublicV2'],
+    ['hyperliquid','spot',{type:'candle',coin:'@7',interval:'4h'},undefined],
+    ['htx','perp','market.BTC-USDT.kline.4hour','linearSwapPublic'],
+    ['binance','spot','btcusdt@kline_4h','main'],
+    ['bybit','perp',{topic:'kline.240.BTCUSDT',category:'linear'},'v5LinearPublic'],
+    ['okx','perp',{channel:'candle4H',instId:'BTC-USDT-SWAP'},undefined],
+    ['bitget','perp',{topic:'candle4H',payload:{instType:'USDT-FUTURES',instId:'BTCUSDT'}},'v2Public']
+  ];
+  for (const [exchange,market,topic,key] of examples) {
+    const socket=new Socket(),stream=setup(exchange,market,()=>socket);
+    await stream.subscribe('candles','4h');assert.deepEqual(socket.subscribed,[topic,key]);stream.close();
+  }
 });
