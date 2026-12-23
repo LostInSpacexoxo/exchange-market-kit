@@ -9,10 +9,24 @@ import { RestClientV5 } from 'bybit-api';
 import { RestClient as Okx } from 'okx-api';
 import { RestClientV2 } from 'bitget-api';
 
-const constructors = { gate: Gate, kucoinSpot: KucoinSpot, kucoinPerp: KucoinPerp, coinbaseSpot: CBAdvancedTradeClient,
-  coinbasePerp: CBAdvancedTradeGlobalClient, hyperliquid: Hyperliquid, krakenSpot: KrakenSpot, krakenPerp: KrakenPerp,
-  htxSpot: HtxSpot, htxPerp: HtxPerp, binanceSpot: MainClient, binancePerp: USDMClient, bybit: RestClientV5, okx: Okx, bitget: RestClientV2 };
-type Clients = { [K in keyof typeof constructors]: InstanceType<typeof constructors[K]> };
+const constructors = {
+  gate: Gate,
+  kucoinSpot: KucoinSpot,
+  kucoinPerp: KucoinPerp,
+  coinbaseSpot: CBAdvancedTradeClient,
+  coinbasePerp: CBAdvancedTradeGlobalClient,
+  hyperliquid: Hyperliquid,
+  krakenSpot: KrakenSpot,
+  krakenPerp: KrakenPerp,
+  htxSpot: HtxSpot,
+  htxPerp: HtxPerp,
+  binanceSpot: MainClient,
+  binancePerp: USDMClient,
+  bybit: RestClientV5,
+  okx: Okx,
+  bitget: RestClientV2,
+};
+type Clients = { [K in keyof typeof constructors]: InstanceType<(typeof constructors)[K]> };
 export type ClientOverrides = { [K in keyof Clients]?: Partial<Clients[K]> };
 export function clientPool(overrides: ClientOverrides = {}) {
   const cache = { ...overrides };
