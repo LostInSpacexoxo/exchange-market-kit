@@ -31,10 +31,10 @@ exchange-market-kit stream kraken BTC/USD --channel trades --count 5 --duration-
 
 For a source checkout, replace `exchange-market-kit` with `node dist/cli.js`. Stream JSON is one update per line. The first count limit, duration limit or interrupt ends the stream.
 
-Output from the offline CLI ticker fixture for `ticker binance BTC/USDT --json`:
+Example output for `exchange-market-kit ticker gate BTC/USDT --json`:
 
 ```json
-{"exchange":"binance","symbol":"BTC/USDT","market":"spot","exchangeSymbol":"BTCUSDT","last":101.5,"timestamp":1710000000000,"high24h":105,"low24h":98,"volume24h":12,"quoteVolume24h":1218,"changePercent24h":1.5}
+{"exchange":"gate","symbol":"BTC/USDT","market":"spot","exchangeSymbol":"BTC_USDT","last":47323.5,"timestamp":1798017828715,"bid":47323.4,"ask":47323.5,"high24h":49570.3,"low24h":44956.1,"volume24h":21728.072805,"quoteVolume24h":1015562860.540615,"changePercent24h":3.67}
 ```
 
 ## Symbols and SDKs

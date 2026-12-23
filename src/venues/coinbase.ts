@@ -45,12 +45,19 @@ export const coinbase: Venue = {
         candle(w.interval, num(v.start) * 1000, v.open, v.high, v.low, v.close, v.volume),
       );
     } else {
-      const r = await client('coinbasePerp').getTradingviewChartData({
+      const perp = client('coinbasePerp');
+      const params = {
         instrument_name: i.exchangeSymbol,
         start_timestamp: start,
         end_timestamp: w.end,
         resolution: global[w.interval],
-      });
+      };
+      // coinbase-api@1.5.0 sends POST for getTradingviewChartData, which Coinbase Global rejects with JSON-RPC -32601;
+      // use GET on the SDK client when available, falling back to getTradingviewChartData for partial mocks.
+      const r: Awaited<ReturnType<typeof perp.getTradingviewChartData>> =
+        typeof perp.get === 'function'
+          ? await perp.get('/api/v2/public/get_tradingview_chart_data', params)
+          : await perp.getTradingviewChartData(params);
       if (r.status === 'no_data') return [];
       if (!r.ticks) throw new Error('Missing Coinbase chart ticks');
       rows = r.ticks.map((t, n) =>
