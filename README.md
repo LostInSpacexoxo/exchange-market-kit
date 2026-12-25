@@ -4,19 +4,35 @@ Public spot and linear perpetual market data for Node.js 20+. The ESM library an
 
 ## Install
 
+Install from npm (Node.js 20+):
+
+```sh
+npm install exchange-market-kit
+npx exchange-market-kit --help
+```
+
+Or install globally:
+
+```sh
+npm install -g exchange-market-kit
+exchange-market-kit --help
+```
+
+Or install from GitHub:
+
+```sh
+npm install git+https://github.com/LostInSpacexoxo/exchange-market-kit.git
+npx exchange-market-kit --help
+```
+
+Or build from a local clone:
+
 ```sh
 git clone https://github.com/LostInSpacexoxo/exchange-market-kit.git
 cd exchange-market-kit
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 node dist/cli.js --help
-```
-
-To import the library or use its binary in another project, install from Git. npm builds the TypeScript sources during the Git install.
-
-```sh
-npm install git+https://github.com/LostInSpacexoxo/exchange-market-kit.git
-npx exchange-market-kit --help
 ```
 
 ## CLI
